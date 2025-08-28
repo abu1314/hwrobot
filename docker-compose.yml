@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:15
+    container_name: haowang-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Miao.1314
+      POSTGRES_DB: haowang_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  backend:
+    build:
+      context: ./packages/backend
+    container_name: haowang-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://postgres:Miao.1314@db:5432/haowang_db
+      PORT: 4000
+      JWT_SECRET: please_change_me
+    depends_on:
+      - db
+    ports:
+      - "4000:4000"
+    command: sh -c "pnpm install && pnpm prisma generate && pnpm prisma migrate deploy && pnpm run start"
+
+  frontend:
+    build:
+      context: ./packages/frontend
+    container_name: haowang-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4173:4173"
+    command: sh -c "pnpm install && pnpm run build && pnpm run preview -- --host 0.0.0.0 --port 4173"
+
+volumes:
+  db_data:

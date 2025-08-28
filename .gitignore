@@ -1,0 +1,49 @@
+node_modules
+**/node_modules
+dist
+.env
+.env.*
+*.local
+*.log
+*.pid
+db_data/
+.DS_Store
+Thumbs.db
+.vscode/
+# Prisma
+prisma/.env
+packages/backend/.env
+packages/backend/.env.*
+packages/backend/prisma/.env
+packages/frontend/.env
+packages/frontend/.env.*
+# IDE/Editor
+.idea/
+*.iml
+# Secret/Config
+*.key
+*.pem
+*.crt
+*.pfx
+*.bak
+*.old
+*.secret
+*.backup
+*.keystore
+*.p12
+*.jks
+*.cert
+*.csr
+*.cfg
+*.conf
+*.ini
+# DB
+*.db
+*.sqlite
+*.sqlite3
+*.psql
+*.pgpass
+*.pg_service.conf
+# Others
+*.swp
+*.swo

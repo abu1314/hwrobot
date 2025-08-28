@@ -1,0 +1,247 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int         @id @default(autoincrement())
+  username     String      @unique
+  email        String?     @unique
+  password     String
+  role         Role        @default(EMPLOYEE)
+  departmentId Int?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  QualityCheck QualityCheck[]
+
+  ProductionTask ProductionTask[]
+}
+
+enum Role {
+  ADMIN
+  SALES
+  PRODUCTION
+  WAREHOUSE
+  QC
+  PURCHASING
+  EMPLOYEE
+}
+
+model Department {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  users User[]
+}
+
+model Customer {
+  id         Int      @id @default(autoincrement())
+  name       String
+  contact    String?
+  phone      String?
+  address    String?
+  createdAt  DateTime @default(now())
+
+  Order Order[]
+}
+
+model Supplier {
+  id        Int      @id @default(autoincrement())
+  name      String
+  contact   String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+
+  PurchaseOrder PurchaseOrder[]
+}
+
+model CarModel {
+  id          Int       @id @default(autoincrement())
+  name        String
+  description String?
+  createdAt   DateTime  @default(now())
+  orders      Order[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  sku         String   @unique
+  unit        String?
+  description String?
+  createdAt   DateTime @default(now())
+  processes   ProductProcess[]
+
+  PurchaseItem PurchaseItem[]
+
+  StockItem StockItem[]
+
+  OrderItem OrderItem[]
+
+  ShipmentItem ShipmentItem[]
+}
+
+model Process {
+  id        Int               @id @default(autoincrement())
+  name      String
+  createdAt DateTime          @default(now())
+  steps     ProductProcess[]
+
+  ProductionTask ProductionTask[]
+}
+
+model ProductProcess {
+  id         Int     @id @default(autoincrement())
+  product    Product @relation(fields: [productId], references: [id])
+  productId  Int
+  process    Process @relation(fields: [processId], references: [id])
+  processId  Int
+  stepOrder  Int
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  orderNo      String      @unique
+  customer     Customer    @relation(fields: [customerId], references: [id])
+  customerId   Int
+  carModel     CarModel?   @relation(fields: [carModelId], references: [id])
+  carModelId   Int?
+  orderDate    DateTime    @default(now())
+  deliveryDate DateTime?
+  status       OrderStatus @default(PENDING)
+  totalQty     Int
+  items        OrderItem[]
+  shipments    Shipment[]
+}
+
+enum OrderStatus {
+  PENDING
+  IN_PRODUCTION
+  COMPLETED
+  SHIPPED
+  CANCELLED
+}
+
+model OrderItem {
+  id        Int        @id @default(autoincrement())
+  order     Order      @relation(fields: [orderId], references: [id])
+  orderId   Int
+  product   Product    @relation(fields: [productId], references: [id])
+  productId Int
+  quantity  Int
+  status    ItemStatus @default(PENDING)
+
+  ProductionTask ProductionTask[]
+}
+
+enum ItemStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+}
+
+model ProductionTask {
+  id            Int         @id @default(autoincrement())
+  orderItem     OrderItem   @relation(fields: [orderItemId], references: [id])
+  orderItemId   Int
+  process       Process     @relation(fields: [processId], references: [id])
+  processId     Int
+  assignedToId  Int?
+  assignedTo    User?       @relation(fields: [assignedToId], references: [id])
+  startTime     DateTime?
+  endTime       DateTime?
+  status        TaskStatus  @default(PENDING)
+
+  QualityCheck QualityCheck[]
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+model Warehouse {
+  id        Int      @id @default(autoincrement())
+  name      String
+  location  String?
+  type      String?  // raw / semi / finished
+  stock     StockItem[]
+}
+
+model StockItem {
+  id          Int       @id @default(autoincrement())
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  warehouseId Int
+  product     Product   @relation(fields: [productId], references: [id])
+  productId   Int
+  quantity    Int       @default(0)
+
+  StockTransaction StockTransaction[]
+}
+
+model StockTransaction {
+  id          Int       @id @default(autoincrement())
+  stockItem   StockItem @relation(fields: [stockItemId], references: [id])
+  stockItemId Int
+  change      Int
+  type        String    // IN/OUT/TRANSFER/ADJUST
+  reference   String?   // e.g., orderNo / purchaseNo
+  createdAt   DateTime  @default(now())
+}
+
+model PurchaseOrder {
+  id          Int           @id @default(autoincrement())
+  purchaseNo  String        @unique
+  supplier    Supplier      @relation(fields: [supplierId], references: [id])
+  supplierId  Int
+  orderDate   DateTime      @default(now())
+  status      String
+  items       PurchaseItem[]
+}
+
+model PurchaseItem {
+  id             Int           @id @default(autoincrement())
+  purchaseOrder  PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  purchaseOrderId Int
+  product        Product       @relation(fields: [productId], references: [id])
+  productId      Int
+  quantity       Int
+}
+
+model QualityCheck {
+  id              Int            @id @default(autoincrement())
+  productionTask  ProductionTask @relation(fields: [productionTaskId], references: [id])
+  productionTaskId Int
+  result          String
+  checkedById     Int?
+  checkedBy       User?          @relation(fields: [checkedById], references: [id])
+  checkedAt       DateTime?      @default(now())
+  notes           String?
+}
+
+model Shipment {
+  id          Int           @id @default(autoincrement())
+  shipmentNo  String        @unique
+  order       Order         @relation(fields: [orderId], references: [id])
+  orderId     Int
+  shipmentDate DateTime?
+  status      String
+  items       ShipmentItem[]
+}
+
+model ShipmentItem {
+  id         Int      @id @default(autoincrement())
+  shipment   Shipment @relation(fields: [shipmentId], references: [id])
+  shipmentId Int
+  product    Product  @relation(fields: [productId], references: [id])
+  productId  Int
+  quantity   Int
+}
